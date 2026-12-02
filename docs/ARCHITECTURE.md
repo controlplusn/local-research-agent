@@ -388,6 +388,7 @@ agents started: 7 · searches: 18 · fetches: 21 · review rounds: 1
 |---|---|---|---|
 | researchers (sub-questions) | 2 | 4 | 6 |
 | max research rounds | 1 | 2 | 3 |
+| follow-ups per gap round | 0 | 2 | 3 |
 | searches / researcher | 3 | 5 | 6 |
 | fetches / researcher | 3 | 6 | 8 |
 | review rounds | 0 | 1 | 2 |

@@ -126,13 +126,23 @@ Exit criteria
 **Goal:** real "deep" research. The orchestrator splits the topic and runs researchers in parallel, and a compiler merges the results.
 
 Tasks
-- [ ] Orchestrator planning step: guideline → 3–6 sub-questions → `_work/<run-id>/plan.md`.
-- [ ] Start N researchers **in a single message** so they run in parallel, each with its own `memory/qN.md`.
-- [ ] Researchers return a summary of at most 5 lines (claims found, gaps, confidence). Details stay in files.
-- [ ] Gap round: the orchestrator reads the summaries and optionally sends one follow-up round for unanswered questions (number of rounds capped by the depth preset).
-- [ ] `compiler` subagent (model: sonnet): merges memory notes → `research.md`, removes duplicate sources → `sources.md` with stable IDs `S1…`, flags contradictions.
-- [ ] Depth presets `quick | standard | deep` (ARCHITECTURE LLD-6), selected with `--depth`. They fix the number of researchers, research rounds, per-researcher search/fetch limits and review rounds, so the model never decides how much work to do.
-- [ ] Per-run stats in `run-log.md`: depth, agents started, rounds, searches, fetches, claims, sources. These are the baseline numbers for measuring cost in every later phase.
+- [x] Orchestrator planning step: guideline → 3–6 sub-questions → `_work/<run-id>/plan.md`.
+- [x] Start N researchers **in a single message** so they run in parallel, each with its own `memory/qN.md`.
+- [x] Researchers return a summary of at most 5 lines (claims found, gaps, confidence). Details stay in files.
+- [x] Gap round: the orchestrator reads the summaries and optionally sends one follow-up round for unanswered questions (number of rounds capped by the depth preset).
+- [x] `compiler` subagent (model: sonnet): merges memory notes → `research.md`, removes duplicate sources → `sources.md` with stable IDs `S1…`, flags contradictions.
+- [x] Depth presets `quick | standard | deep` (ARCHITECTURE LLD-6), selected with `--depth`. They fix the number of researchers, research rounds, per-researcher search/fetch limits and review rounds, so the model never decides how much work to do.
+- [x] Per-run stats in `run-log.md`: depth, agents started, rounds, searches, fetches, claims, sources. These are the baseline numbers for measuring cost in every later phase.
+- [x] Separate limit on follow-ups per gap round (quick 0 · standard 2 · deep 3), with priority for gaps in must-cover points.
+
+Baseline from test runs (2026-12-02)
+
+| Topic | Depth | Researchers | Rounds | Searches | Fetches | Claims | Sources | Conflicts |
+|---|---|---|---|---|---|---|---|---|
+| Solid-state batteries for EVs | quick | 2 | 1 | 5 | 6 | 18 | 10 | 3 |
+| Small language models on-device | standard | 8 (4 + 4 follow-ups) | 2 | 37 | 46 | 78 | 72 | 11 |
+
+The standard run started a follow-up for every researcher, because "partial" is the usual status. That led to the separate follow-up limit, which brings a standard run to at most 6 researchers.
 
 Exit criteria
 - A `standard` run uses 4 parallel researchers and ≤ 2 research rounds.
