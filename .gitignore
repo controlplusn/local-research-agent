@@ -1,0 +1,14 @@
+# Per-run scratch (memory notes, drafts, reviews, run logs)
+research-library/*/_work/
+
+# Node
+node_modules/
+
+# Local-only Claude Code settings
+.claude/settings.local.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+*.log

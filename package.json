@@ -1,0 +1,12 @@
+{
+  "name": "research-agent",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local deep research agent built on Claude Code",
+  "scripts": {
+    "check-env": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check-env.ps1"
+  },
+  "devDependencies": {
+    "md-to-pdf": "^5.2.5"
+  }
+}
