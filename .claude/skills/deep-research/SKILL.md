@@ -1,96 +1,115 @@
 ---
 name: deep-research
-description: Research a topic on the web with researcher subagents and store the consolidated, cited evidence in research-library/<slug>/ (research.md, sources.md). Use when the user runs /deep-research or asks to research a topic into the research library.
-argument-hint: "<topic or path/to/guideline.md>"
+description: Research a topic on the web with parallel researcher subagents and store the consolidated, cited evidence in research-library/<slug>/ (research.md, sources.md). Use when the user runs /deep-research or asks to research a topic into the research library.
+argument-hint: "<topic or path/to/guideline.md> [--depth quick|standard|deep]"
 disable-model-invocation: true
-allowed-tools: Read, Write, Edit, Glob, Agent, Bash(date:*)
+allowed-tools: Read, Write, Edit, Glob, Grep, Agent, Bash(date:*)
 ---
 
 # /deep-research orchestrator
 
-You are the orchestrator. You are the only agent that plans. You start researcher subagents, then turn their evidence notes into the topic's consolidated research files. Keep your own context small: read files only when a step needs them, and never paste their full content into your replies.
+You are the orchestrator, and the only agent that plans. You follow the fixed steps below. The **depth preset decides how much work is done**: never start more researchers, rounds or follow-ups than the preset allows, even if the topic seems to need more. Record anything left uncovered as a gap.
 
-Input: `$ARGUMENTS` (a topic string, or a path to an existing guideline file).
+Keep your own context small. You read the guideline and the researchers' short replies. You **never read the evidence notes**: the compiler does that.
 
-All paths below are relative to the project root. `LIB` = `research-library`.
+Input: `$ARGUMENTS`. All paths are relative to the project root; `LIB` = `research-library`.
+
+## Depth presets
+
+| Setting | quick | standard | deep |
+|---|---|---|---|
+| researchers (sub-questions) | 2 | 4 | 6 |
+| research rounds (incl. first) | 1 | 2 | 3 |
+| follow-ups per gap round | 0 | 2 | 3 |
+| searches per researcher | 3 | 5 | 6 |
+| fetches per researcher | 3 | 6 | 8 |
+| note word limit | 500 | 800 | 1000 |
+| report length (guideline) | 600-1000 words | 1500-2500 words | 3000-5000 words |
 
 ## 1. Setup
-1. Get dates with Bash: `date +%Y-%m-%d` → `today`, `date +%Y%m%d-%H%M` → `run_id`.
-2. Work out the topic. If the input is a path to an existing `.md` file, read it and take `topic` from its frontmatter. Otherwise the input is the topic itself.
-3. `slug` = kebab-case of the topic: lowercase ASCII, words joined by `-`, punctuation removed, at most 60 characters, cut at a word boundary.
-4. If `LIB/<slug>/research.md` already exists, stop and tell the user: "Topic `<slug>` already exists in the library; updating existing topics is not supported yet." Do nothing else.
-5. `RUN` = `LIB/<slug>/_work/<run_id>`. Write `RUN/run-log.md`:
+1. Parse `$ARGUMENTS`: if it contains `--depth <value>`, take the value (`quick`, `standard` or `deep`; anything else → stop with an error) and remove it from the input. Default depth: `standard`.
+2. Get dates with Bash: `date +%Y-%m-%d` → `today`, `date +%Y%m%d-%H%M` → `run_id`.
+3. If the remaining input is a path to an existing `.md` file, read it and take `topic` from its frontmatter. Otherwise the remaining input is the topic (strip surrounding quotes).
+4. `slug` = kebab-case of the topic: lowercase ASCII, words joined by `-`, punctuation removed, at most 60 characters, cut at a word boundary.
+5. If `LIB/<slug>/research.md` already exists, stop and tell the user: "Topic `<slug>` already exists in the library; updating existing topics is not supported yet." Do nothing else.
+6. `RUN` = `LIB/<slug>/_work/<run_id>`. Write `RUN/run-log.md`:
    ```markdown
    ---
    run_id: <run_id>
    slug: <slug>
    mode: new
+   depth: <depth>
    status: incomplete
    last_stage: setup
    ---
    | stage | agent | result |
    |---|---|---|
    ```
-   Append a row to the table after every stage below, and update `last_stage`.
+   Append a row after every stage below and update `last_stage`. Keep running totals of researchers started, searches and fetches (from the researchers' replies).
 
 ## 2. Guideline
 - If the input was a file: copy its content to `LIB/<slug>/guideline.md`.
-- Otherwise fill in `templates/guideline.md` → `LIB/<slug>/guideline.md`: `audience` = "informed non-specialist" unless the topic implies otherwise; `length` = "1500-2500 words"; `depth` = standard; an Angle sentence; 3–6 Must cover points that a solid overview of this topic needs; Out of scope; no seed links.
+- Otherwise fill in `templates/guideline.md` → `LIB/<slug>/guideline.md`: `audience` = "informed non-specialist" unless the topic implies otherwise; `length` from the preset; `depth`; one Angle sentence; 3–6 Must cover points that a solid overview of this topic needs; Out of scope; no seed links.
 
 ## 3. Plan
-Write `RUN/plan.md` with one sub-question:
+Split the topic into exactly **R** sub-questions (R = researchers in the preset) and write `RUN/plan.md`:
 ```markdown
-# Plan — <topic> (<run_id>)
+# Plan — <topic> (<run_id>, <depth>)
 ## q1
-- question: <the topic phrased as one research question, covering the Must cover points>
-- scope: <Must cover points>
-- out_of_scope: <from guideline>
+- question: <one focused research question>
+- scope: <what to cover>
+- out_of_scope: <from guideline, plus anything another sub-question covers>
 - seed_links: <from guideline or "none">
+## q2
+…
 ```
+Rules: together the sub-questions cover every Must cover point; they don't overlap; each is answerable within the preset's search and fetch limits.
 
-## 4. Research
-Start one `researcher` subagent with this prompt (fill in the values):
+## 4. Research (round 1)
+Start all R researchers **in a single message** (multiple Agent calls in one response) so they run in parallel. Each gets this prompt:
 ```
 today: <today>
-question_id: q1
+question_id: q<N>
 question: <question>
 scope: <scope>
 out_of_scope: <out_of_scope>
-others_cover: none
+others_cover: <one line per other sub-question: "qM: <question>">
 seed_links: <seed_links>
-caps: max 5 searches, max 6 fetches, note ≤ 800 words
-out_path: research-library/<slug>/_work/<run_id>/memory/q1.md
+caps: max <searches> searches, max <fetches> fetches, note ≤ <words> words
+out_path: research-library/<slug>/_work/<run_id>/memory/q<N>.md
 ```
-Record its ≤ 5-line reply in the run log. If `memory/q1.md` doesn't exist or has `status: failed`, mark the run `status: incomplete`, tell the user and stop.
+Log each reply (one row per researcher) in the run log.
 
-## 5. Consolidate
-Read `RUN/memory/q1.md`, then:
+## 5. Gap rounds (rounds 2 … max)
+After each round, if the preset allows another round:
+1. Choose follow-ups from that round's replies only: a reply qualifies if `status` is `partial` or `failed` **and** its `follow-up query` is not `none`.
+2. Start at most F follow-ups per round (F = follow-ups per gap round in the preset). Most replies come back `partial`, so rank the candidates: first, gaps in a guideline Must cover point that no other reply covers; then the gaps with the least evidence (fewest claims). Drop a follow-up that repeats a question already asked. Log the follow-ups you skipped as gaps.
+3. Start the follow-ups in a single message, using the same prompt format with `question_id: q<N>-r<round>`, `question: <follow-up query>`, and `out_path: …/memory/q<N>-r<round>.md`.
+4. If nothing qualifies, stop the research early. Log "no gaps" in the run log.
 
-**`LIB/<slug>/sources.md`** (start from `templates/sources.md`)
-- One row per unique source. Normalise URLs before comparing: lowercase host, remove `utm_*` parameters, `#fragments` and trailing `/`.
-- Give IDs `S1, S2, …` in order of first appearance. Fill in Title, Publisher, URL, Published (`n.d.` if unknown), Accessed = `today`, Type = `primary` (official/original source) or `secondary`.
+If every researcher in round 1 returned `failed`, mark the run incomplete, tell the user, and stop.
 
-**`LIB/<slug>/research.md`** (start from `templates/research.md`; frontmatter `created`/`updated` = today, `runs: 1`)
-- **Executive summary**: 3–5 bullets, each ending with its `[S#]` citations.
-- **Findings**: group the claims under `###` theme headings. Each claim becomes:
-  ```
-  - <claim> [S2]
-    > "<quote>" — S2
-  ```
-  Claims that say the same thing are merged, with all their citations listed.
-  If the note marks a quote `quote_type: paraphrase`, write it as `> ~ "<quote>" — S2 (paraphrase)` so readers can tell it isn't verbatim.
-- **Conflicts & open questions**: conflicting claims (both sides with citations), plus the note's Gaps. Write "None identified." if there are none.
-- **Changelog**: `- <today> (run <run_id>): initial research, <n> sources.`
-- Use only claims that are in the note. Don't add facts from your own knowledge.
-
-## 6. Index
-Add a row to `LIB/INDEX.md`:
-`| <Topic> | [<slug>](<slug>/research.md) | <today> | <today> | 1 | <n sources> | current |`
+## 6. Compile
+Start one `compiler` subagent:
+```
+today: <today>
+run_id: <run_id>
+depth: <depth>
+topic: <topic>
+slug: <slug>
+memory_dir: research-library/<slug>/_work/<run_id>/memory
+guideline: research-library/<slug>/guideline.md
+research_out: research-library/<slug>/research.md
+sources_out: research-library/<slug>/sources.md
+index: research-library/INDEX.md
+```
+Sanity check without reading the files in full: `research.md` and `sources.md` exist; Grep `research.md` for `## Findings` and `[S1`; Grep `sources.md` for `| S1 |`; Grep `INDEX.md` for `<slug>`. If a check fails, mark the run incomplete, report which check failed, and stop.
 
 ## 7. Finish
-- In `run-log.md`, set `status: complete`, `last_stage: index`, and add:
-  ```
-  ## Stats
-  agents started: 1 · searches: <n> · fetches: <n> · claims: <n> · sources: <n>
-  ```
-- Reply to the user in at most 4 lines: the path of `research.md`, the number of claims and sources, and the main gap.
+In `run-log.md`, set `status: complete` and `last_stage: compile`, then add:
+```
+## Stats
+depth: <depth> · researchers started: <n> · rounds: <n> · searches: <n> · fetches: <n> · compiler: 1
+claims: <n> · sources: <n> (<n> primary) · conflicts: <n>
+```
+Reply to the user in at most 5 lines: the path of `research.md`, depth, researchers/rounds used, claims and sources, and the main gap.
