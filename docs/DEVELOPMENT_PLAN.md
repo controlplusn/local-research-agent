@@ -131,10 +131,13 @@ Tasks
 - [ ] Researchers return a summary of at most 5 lines (claims found, gaps, confidence). Details stay in files.
 - [ ] Gap round: the orchestrator reads the summaries and optionally sends one follow-up round for unanswered questions (number of rounds capped by the depth preset).
 - [ ] `compiler` subagent (model: sonnet): merges memory notes → `research.md`, removes duplicate sources → `sources.md` with stable IDs `S1…`, flags contradictions.
+- [ ] Depth presets `quick | standard | deep` (ARCHITECTURE LLD-6), selected with `--depth`. They fix the number of researchers, research rounds, per-researcher search/fetch limits and review rounds, so the model never decides how much work to do.
+- [ ] Per-run stats in `run-log.md`: depth, agents started, rounds, searches, fetches, claims, sources. These are the baseline numbers for measuring cost in every later phase.
 
 Exit criteria
 - A `standard` run uses 4 parallel researchers and ≤ 2 research rounds.
 - `research.md` has no duplicate sources; contradictions appear in an "Open questions / Conflicts" section.
+- A `quick` run starts exactly 2 researchers and 1 round; the stats in `run-log.md` match the preset.
 
 ---
 
@@ -196,15 +199,14 @@ Exit criteria
 
 ---
 
-### Phase 7 — Cost controls, depth presets & headless runner
-**Goal:** predictable quota use and unattended runs.
+### Phase 7 — Headless runner & cost tuning
+**Goal:** unattended runs and quota use tuned from measurements. (Depth presets, hard caps and run stats are built in Phase 2.)
 
 Tasks
-- [ ] Depth presets `quick | standard | deep` (table in ARCHITECTURE LLD-6), selected with an argument.
-- [ ] Hard caps in each agent's instructions (searches, fetches, words returned).
+- [ ] Compare the run stats across several topics and tune the preset limits (researchers, rounds, searches, fetches).
 - [ ] `scripts/research.ps1 -Topic "…" -Depth standard`, wrapping `claude -p` with an explicit `--allowedTools` and `--strict-mcp-config` (no MCP servers loaded).
 - [ ] **Verify** that `--strict-mcp-config` also leaves out claude.ai connectors (Notion, Slack, …) in headless runs; if it doesn't, disable them for this project.
-- [ ] Record per-run stats in `run-log.md`: agents started, searches, fetches, rounds, duration.
+- [ ] Add run duration to the run stats.
 
 Exit criteria
 - `quick` run finishes in a few minutes and uses clearly less quota than `standard`.
@@ -231,7 +233,7 @@ Exit criteria
 |---|---|---|
 | M1 — "It researches" | 0–2 | Get a consolidated, cited `research.md` from parallel agents |
 | M2 — "It writes" | 3–5 | Get a reviewed `report.md` + `report.pdf` |
-| M3 — "It remembers & is cheap" | 6–7 | Update topics incrementally; run headless with presets |
+| M3 — "It remembers & is cheap" | 6–7 | Update topics incrementally; run headless; tuned presets |
 | M4 — "It's trustworthy" | 8 | Measured quality, robust to failures |
 
 ## 6. Risks & mitigations
