@@ -405,20 +405,18 @@ Staleness threshold (`STALE_MONTHS`): 6 for fast-changing topics (tech, markets)
       "WebSearch",
       "WebFetch",
       "Read(./**)",
-      "Write(./research-library/**)",
       "Edit(./research-library/**)",
       "Bash(date:*)",
       "Bash(npx md-to-pdf:*)",
-      "Bash(powershell -File scripts/export-pdf.ps1:*)"
-    ],
-    "deny": [
-      "Write(./.claude/**)",
-      "Edit(./.claude/**)"
+      "Bash(powershell -NoProfile -File scripts/export-pdf.ps1:*)",
+      "Bash(powershell -NoProfile -File scripts/check-env.ps1:*)",
+      "Bash(npm run check-env:*)"
     ]
   }
 }
 ```
-The deny rules stop agents from editing their own definitions during a run. You change them by hand. Exact permission-rule syntax gets checked against the current Claude Code docs in Phase 0.
+- `Edit(...)` rules apply to every built-in file-editing tool, Write included, so no separate `Write(...)` rule is needed.
+- No project-wide `deny` on `.claude/**`: it would also block developing the agents. Instead, the headless runner passes `--disallowedTools "Edit(./.claude/**)"` so agents can't change their own definitions during a run.
 
 ### LLD-7.2 Headless runner `scripts/research.ps1`
 ```powershell
@@ -429,11 +427,12 @@ param(
 if ($env:ANTHROPIC_API_KEY) { throw "ANTHROPIC_API_KEY is set: this would bill the API. Unset it first." }
 claude -p "/deep-research `"$Topic`" --depth $Depth" `
   --strict-mcp-config `
-  --allowedTools "WebSearch,WebFetch,Read,Write,Edit,Glob,Agent,Bash(date:*),Bash(npx md-to-pdf:*)"
+  --allowedTools "WebSearch,WebFetch,Read,Write,Edit,Glob,Agent,Bash(date:*),Bash(npx md-to-pdf:*)" `
+  --disallowedTools "Edit(./.claude/**)"
 ```
 
 ### LLD-7.3 PDF export `scripts/export-pdf.ps1`
-`npx --yes md-to-pdf <report.md> --stylesheet templates/pdf.css` → writes `report.pdf` next to the input. Non-zero exit → orchestrator logs `export: failed` and continues.
+`npx md-to-pdf <report.md> --stylesheet templates/pdf.css` (md-to-pdf is a pinned devDependency in `package.json`) → writes `report.pdf` next to the input. Non-zero exit → orchestrator logs `export: failed` and continues.
 
 ## LLD-8. Token-efficiency mechanisms
 

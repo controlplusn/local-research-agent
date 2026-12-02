@@ -86,12 +86,13 @@ Each phase ends in a working state that can be demoed. Don't start a phase until
 **Goal:** project skeleton with permissions set and the environment checked.
 
 Tasks
-- [ ] Create the folder layout from §3 (empty files/templates).
-- [ ] Write a lean `CLAUDE.md` (≤ 40 lines): project purpose, folder rules, "never overwrite research.md".
-- [ ] `.claude/settings.json`: allow `WebSearch`, `WebFetch`, `Read`/`Write`/`Edit` inside the project, `Bash(npx md-to-pdf:*)`.
-- [ ] Check that no `ANTHROPIC_API_KEY` is set (`echo $env:ANTHROPIC_API_KEY`) and that `claude` is logged in with the subscription (`/status`).
-- [ ] Check that Node/npx works; pre-install `md-to-pdf` (first run downloads Chromium).
-- [ ] Optional: `git init` and commit the engine. Decide whether `research-library/` is committed or ignored (see Open decisions).
+- [x] Create the folder layout from §3 (templates, library index).
+- [x] Write a lean `CLAUDE.md` (≤ 40 lines): project purpose, folder rules, "never overwrite research.md".
+- [x] `.claude/settings.json`: allow `WebSearch`, `WebFetch`, `Read`, `Edit` (covers Write) in `research-library/`, `Bash(npx md-to-pdf:*)`.
+- [x] `scripts/check-env.ps1` (`npm run check-env`): `ANTHROPIC_API_KEY` unset, `claude`/`node`/`npx` present, PDF smoke test.
+- [x] `md-to-pdf` pinned as a devDependency in `package.json`.
+- [x] `git init`; `research-library/` committed, `_work/` ignored.
+- [ ] Manual: confirm `/status` in Claude Code shows subscription login (not API).
 
 Exit criteria
 - `claude` starts in the project with no permission prompts for web search/fetch.
