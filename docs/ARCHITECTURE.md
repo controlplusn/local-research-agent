@@ -237,7 +237,8 @@ date: 2026-12-02
 ## Claims
 - C1: <claim in one sentence>
   - source: <url> | <title> | <publisher> | published <date or "n.d.">
-  - quote: "<verbatim ≤ 40 words>"
+  - quote: "<≤ 40 words>"
+  - quote_type: verbatim | paraphrase
   - confidence: high | medium | low
 ## Gaps
 - <what could not be answered and why>

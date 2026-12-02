@@ -106,10 +106,15 @@ Estimated quota: negligible.
 **Goal:** prove the core loop: topic → research → `research.md` + `sources.md` in the library.
 
 Tasks
-- [ ] `researcher` subagent (model: haiku): search → fetch → write evidence note in the defined format (ARCHITECTURE LLD-3.2).
-- [ ] Minimal `/deep-research` skill: make the slug, create the topic folder, start **one** researcher, copy its note into `research.md`, create `sources.md`.
-- [ ] Get today's date at the start of each run and pass it to the researcher (avoids the freshness bug from the talk).
-- [ ] Create `INDEX.md` and add one row per topic.
+- [x] `researcher` subagent (model: haiku): search → fetch → write evidence note in the defined format (ARCHITECTURE LLD-3.2).
+- [x] Minimal `/deep-research` skill: make the slug, create the topic folder, start **one** researcher, copy its note into `research.md`, create `sources.md`.
+- [x] Get today's date at the start of each run and pass it to the researcher (avoids the freshness bug from the talk).
+- [x] Create `INDEX.md` and add one row per topic.
+- [x] Mark quotes as `verbatim` or `paraphrase` (WebFetch returns a processed page view, so exact wording isn't guaranteed).
+
+Findings from the first test run (MCP topic: 1 researcher, 4 searches, 6 fetches, 21 claims, 8 sources)
+- Headless runs ignore `.claude/settings.json` until the workspace is trusted (run `claude` here interactively once and accept the trust dialog). `--allowedTools` works regardless.
+- Git Bash rewrites `/deep-research` into a file path (MSYS path conversion). Run from PowerShell, or set `MSYS_NO_PATHCONV=1`.
 
 Exit criteria
 - `/deep-research "test topic"` produces `research-library/test-topic/research.md` in which every claim has a source URL.
